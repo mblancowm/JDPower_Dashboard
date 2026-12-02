@@ -6,23 +6,32 @@ The upload screen is available from the main navigation at `/upload`. This devel
 
 The raw findings importer accepts the nine-column simplified exports and the later ten-column export with `Finding ID`. It recognizes columns by header name, preserves account IDs as text, and records logical CSV record numbers. Multiple CSV files selected together are imported into one dated batch. A separate weekly workbook importer stores populated worksheet rows and the original workbook without counting grouped workbook rows as raw findings.
 
-## Database
+## Prerequisites
 
-The local database is expected at `localhost\SQLEXPRESS`, with Windows Integrated Authentication. Run `database/001_initial_schema.sql` in `AWSDashboardDb`:
+- .NET 10 SDK.
+- Node.js 20.19.x, 22.12.x, or 24.x (as allowed by `frontend/package.json`).
+- SQL Server Express with a local `SQLEXPRESS` instance, plus the `sqlcmd` utility.
 
-    sqlcmd -S '.\SQLEXPRESS' -d 'AWSDashboardDb' -E -C -i '.\database\001_initial_schema.sql'
+The default connection uses Windows Integrated Authentication at `localhost\SQLEXPRESS`. If you use another SQL Server, set the `ConnectionStrings__AwsDashboardDb` environment variable before starting the API; keep credentials in your local environment rather than in this repository.
 
-The schema contains `ImportBatch`, `AwsFinding`, and `ImportError`. Only completed batches are available through `dbo.vw_CompletedAwsFinding`. The original CSV is retained under the backend's `storage/uploads` directory, while parsed finding rows, checksum, and import metadata are stored in SQL.
+## Database setup
 
-Run `database/004_findings_explorer_performance.sql` before starting the updated API. It adds normalized computed columns and an index used by the status/severity filters and source-record ordering:
+From the repository root, create the database if it does not exist:
 
-    sqlcmd -S '.\SQLEXPRESS' -d 'AWSDashboardDb' -E -C -i '.\database\004_findings_explorer_performance.sql'
+```powershell
+sqlcmd -S '.\SQLEXPRESS' -E -C -Q "IF DB_ID(N'AWSDashboardDb') IS NULL CREATE DATABASE [AWSDashboardDb];"
+```
 
-To enable workbook uploads, also run `database/002_workbook_import.sql` in `AWSDashboardDb`:
+Apply the schema and feature scripts in order:
 
-    sqlcmd -S '.\SQLEXPRESS' -d 'AWSDashboardDb' -E -C -i '.\database\002_workbook_import.sql'
+```powershell
+sqlcmd -S '.\SQLEXPRESS' -d 'AWSDashboardDb' -E -C -i '.\database\001_initial_schema.sql'
+sqlcmd -S '.\SQLEXPRESS' -d 'AWSDashboardDb' -E -C -i '.\database\002_workbook_import.sql'
+sqlcmd -S '.\SQLEXPRESS' -d 'AWSDashboardDb' -E -C -i '.\database\003_analysis_performance.sql'
+sqlcmd -S '.\SQLEXPRESS' -d 'AWSDashboardDb' -E -C -i '.\database\004_findings_explorer_performance.sql'
+```
 
-Workbook imports create separate weekly batches in `WorkbookImportBatch`; `WorkbookSheet` records worksheet metadata and `WorkbookSheetRow` stores each populated row as a JSON array in source column order. The original `.xlsx` file is retained under `backend/storage/uploads/workbooks`. Workbook values remain supplemental source data and are not automatically joined into raw finding counts.
+The scripts create the raw findings and workbook tables and the indexes used by the dashboard and analysis pages. The original CSV and workbook files are retained locally under `backend/storage/uploads`; parsed rows and import metadata are stored in SQL. The database starts empty. After launching the site, use the Upload page to import your own findings CSV or workbook.
 
 ## Dashboard data
 
@@ -44,16 +53,27 @@ Dashboard API routes:
 
 ## Local development
 
-The API targets .NET 9. Install the .NET 9 SDK before running it. In one terminal, start the API:
+This repository is private, so GitHub access is required to clone it. From PowerShell, run:
 
-    cd backend\AwsFindings.Api
-    dotnet run --launch-profile AwsFindings.Api
+```powershell
+git clone https://github.com/mblancowm/JDPower_Dashboard.git
+cd JDPower_Dashboard
+```
 
-In a second terminal, install and start the Angular project:
+Open two terminals at the repository root. Start the API in the first terminal:
 
-    cd frontend
-    npm install
-    npm start
+```powershell
+cd backend\AwsFindings.Api
+dotnet run --launch-profile AwsFindings.Api
+```
+
+In the second terminal, install the Angular dependencies and start the frontend:
+
+```powershell
+cd frontend
+npm ci
+npm start
+```
 
 Open `http://localhost:4200/` for the overview or `http://localhost:4200/upload` for the direct upload route. The development front end proxies `/api` calls to the local API at `http://localhost:5047`.
 

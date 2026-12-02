@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>AwsFindings.Api</RootNamespace>
+    <UserSecretsId>aws-findings-portal-local</UserSecretsId>
+    <AngularDistDir>$(MSBuildProjectDirectory)\..\..\frontend\dist\aws-findings-portal\browser</AngularDistDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
+  </ItemGroup>
+
+  <Target Name="CopyAngularClientToBuildOutput" AfterTargets="Build" Condition="Exists('$(AngularDistDir)\index.html')">
+    <ItemGroup>
+      <AngularClientFiles Include="$(AngularDistDir)\**\*" />
+    </ItemGroup>
+    <MakeDir Directories="$(OutDir)wwwroot" />
+    <Copy SourceFiles="@(AngularClientFiles)" DestinationFiles="@(AngularClientFiles->'$(OutDir)wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <MakeDir Directories="$(MSBuildProjectDirectory)\wwwroot" />
+    <Copy SourceFiles="@(AngularClientFiles)" DestinationFiles="@(AngularClientFiles->'$(MSBuildProjectDirectory)\wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="CopyAngularClientToPublishOutput" AfterTargets="Publish" Condition="Exists('$(AngularDistDir)\index.html')">
+    <ItemGroup>
+      <AngularClientPublishFiles Include="$(AngularDistDir)\**\*" />
+    </ItemGroup>
+    <MakeDir Directories="$(PublishDir)wwwroot" />
+    <Copy SourceFiles="@(AngularClientPublishFiles)" DestinationFiles="@(AngularClientPublishFiles->'$(PublishDir)wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

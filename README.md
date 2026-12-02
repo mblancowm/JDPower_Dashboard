@@ -2,7 +2,7 @@
 
 Angular front end and ASP.NET Core API for exploring AWS Security Hub CSV snapshots in the local `AWSDashboardDb` SQL Server Express database. The overview page provides snapshot-level record, severity, account, region, source-status, and finding-type summaries, with a paginated source finding explorer.
 
-The upload screen is a direct `/upload` route and is intentionally absent from the visible navigation. Hiding a route from the menu is not authentication; this development host should bind only to localhost. Add organization SSO and authorization before shared access.
+The upload screen is available from the main navigation at `/upload`. This development host should bind only to localhost. Add organization SSO and authorization before shared access.
 
 The raw findings importer accepts the nine-column simplified exports and the later ten-column export with `Finding ID`. It recognizes columns by header name, preserves account IDs as text, and records logical CSV record numbers. Multiple CSV files selected together are imported into one dated batch. A separate weekly workbook importer stores populated worksheet rows and the original workbook without counting grouped workbook rows as raw findings.
 
@@ -27,7 +27,7 @@ Workbook imports create separate weekly batches in `WorkbookImportBatch`; `Workb
 ## Dashboard data
 
 - The snapshot selector uses completed import batches; each batch remains an independent snapshot.
-- The overview, attack-path analysis, and SLA analysis share a remediation-program scope that excludes only CVE vulnerability candidates still within their estimated patch window. They keep due, past, unknown, not-evaluated, and non-CVE records in scope. Their checkbox includes the within-window candidates across those views. The duplicate-findings page is unchanged and does not use this scope.
+- The overview and attack-path analysis exclude only CVE vulnerability candidates still within their estimated patch window, retaining due, past, unknown, not-evaluated, and non-CVE findings. SLA analysis stays limited to CVE candidates and uses the same within-window filter. Their shared checkbox includes within-window findings across those views. The duplicate-findings page is unchanged and does not use this scope.
 - Patch windows use `Created at` as an estimate against the selected snapshot date: Critical 14 days, High 30 days, and Medium/Low 90 days. This does not establish verified SLA compliance, current finding state, first-fix availability, or approved exceptions.
 - Summary measures count in-scope source finding records and distinct accounts/regions represented in those records. They are not resource, issue-group, or remediation counts. The raw source record count remains visible in the snapshot context.
 - Finding-type totals load separately so they do not delay the main snapshot overview, and use the same scope as the overview summaries.
@@ -39,10 +39,12 @@ Dashboard API routes:
     GET /api/dashboard/{batchId}/summary?includeWithinSla=false
     GET /api/dashboard/{batchId}/types?includeWithinSla=false
     GET /api/dashboard/{batchId}/findings?page=1&pageSize=25&severity=HIGH&status=ACTIVE&region=us-east-1&accountPrefix=1234&search=CVE&includeWithinSla=false
+    GET /api/analysis/{batchId}/attack-path?signal=ALL&includeWithinSla=false
+    GET /api/analysis/{batchId}/sla-status?bucket=ALL&includeWithinSla=false
 
 ## Local development
 
-The API targets .NET 10 LTS. Install the .NET 10 SDK before running it. In one terminal, start the API:
+The API targets .NET 9. Install the .NET 9 SDK before running it. In one terminal, start the API:
 
     cd backend\AwsFindings.Api
     dotnet run --launch-profile AwsFindings.Api
